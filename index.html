@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=0a3824ae-3fd9-487d-bd66-725e13c35a8c
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Förenkla Algebraiska Uttryck</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success-color: #16a34a;
+            --locked-color: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .phase-nav {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .phase-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-weight: 600;
+            cursor: not-allowed;
+        }
+
+        .phase-btn.active {
+            background: var(--accent-color);
+            color: #fff;
+            border-color: var(--accent-color);
+            cursor: default;
+        }
+
+        .phase-btn.unlocked {
+            cursor: pointer;
+            color: var(--text-main);
+            background: #fff;
+        }
+
+        .progress-bar-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .progress-track {
+            flex-grow: 1;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-color);
+            transition: width 0.3s ease;
+        }
+
+        /* Workspace Grid */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .expression-box {
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        /* Permanent Main Goal Box */
+        .main-goal-box {
+            background: #eff6ff;
+            border-left: 4px solid var(--accent-color);
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            color: #1e40af;
+        }
+
+        /* Mode Selector Tabs */
+        .mode-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            padding: 6px 12px;
+            border: none;
+            background: none;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .tab-btn.active {
+            background: #e0e7ff;
+            color: var(--accent-color);
+        }
+
+        /* Step Inputs */
+        .step-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .step-label {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row input {
+            flex-grow: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .input-row input:disabled {
+            background: #f1f5f9;
+            color: var(--locked-color);
+            cursor: not-allowed;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+        }
+
+        textarea.scratchpad {
+            width: 100%;
+            height: 90px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Diagnostic Coaching Box */
+        .feedback-box {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.4;
+            display: none;
+        }
+
+        .feedback-box.error {
+            display: block;
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-card {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .teacher-notice {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header Card -->
+    <div class="header-card">
+        <h2>Förenkla Algebraiska Uttryck</h2>
+        <div class="phase-nav">
+            <button id="p1-btn" class="phase-btn active">Fas 1</button>
+            <button id="p2-btn" class="phase-btn">🔒 Fas 2</button>
+            <button id="p3-btn" class="phase-btn">🔒 Fas 3</button>
+            <button id="p4-btn" class="phase-btn">🔒 Blandat</button>
+        </div>
+        <div class="progress-bar-container">
+            <span id="progress-text">Framsteg: 0/3</span>
+            <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        </div>
+    </div>
+
+    <!-- Workspace Grid -->
+    <div class="workspace-grid">
+        <!-- Left Column: Problem Display -->
+        <div class="card">
+            <div class="step-label">Uttryck att förenkla</div>
+            <div id="expression-display" class="expression-box">3x + 2 + 4x + 5</div>
+            
+            <!-- PERMANENT GOAL BOX (Always visible in all phases) -->
+            <div class="main-goal-box">
+                🎯 <b>Målet med att förenkla:</b> Att skriva uttrycket så kort som möjligt genom att slå ihop likadana termer.
+            </div>
+        </div>
+
+        <!-- Right Column: Interaction -->
+        <div class="card">
+            <!-- Mode Selector Tabs -->
+            <div id="mode-tabs" class="mode-tabs">
+                <button id="tab-step" class="tab-btn active" onclick="setMode('step')">Steg för steg</button>
+                <button id="tab-direct" class="tab-btn" onclick="setMode('direct')">Direkt / Kladdpapper</button>
+            </div>
+
+            <!-- Step by Step Mode (Fas 1-3) -->
+            <div id="mode-step-container">
+                <!-- Step 1 -->
+                <div class="step-group">
+                    <label id="label-step1" class="step-label">1. Samla variabeltermerna</label>
+                    <div class="input-row">
+                        <input type="text" id="input-step1" placeholder="Ditt svar" onkeydown="handleEnter(event, 1)">
+                        <button id="btn-step1" class="btn" onclick="checkStep(1)">Svara</button>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-group" style="margin-top: 10px;">
+                    <label id="label-step2" class="step-label">2. Samla konstanttermerna</label>
+                    <div class="input-row">
+                        <input type="text" id="input-step2" placeholder="Ditt svar" disabled onkeydown="handleEnter(event, 2)">
+                        <button id="btn-step2" class="btn" onclick="checkStep(2)" disabled>Svara</button>
+                    </div>
+                </div>
+
+                <!-- Step 3 (Used for b-terms in Phase 3) -->
+                <div id="group-step3" class="step-group hidden" style="margin-top: 10px;">
+                    <label id="label-step3" class="step-label">3. Samla konstanttermerna</label>
+                    <div class="input-row">
+                        <input type="text" id="input-step3" placeholder="Ditt svar" disabled onkeydown="handleEnter(event, 3)">
+                        <button id="btn-step3" class="btn" onclick="checkStep(3)" disabled>Svara</button>
+                    </div>
+                </div>
+
+                <!-- Final Combined Step -->
+                <div class="step-group" style="margin-top: 10px;">
+                    <label id="label-step-final" class="step-label">3. Slutgiltigt förenklat uttryck</label>
+                    <div class="input-row">
+                        <input type="text" id="input-step-final" placeholder="Ditt svar" disabled onkeydown="handleEnter(event, 'final')">
+                        <button id="btn-step-final" class="btn" onclick="checkStep('final')" disabled>Svara</button>
+                    </div>
+                </div>
+
+                <!-- Step Mode Diagnostic Coaching Box -->
+                <div id="feedback-step" class="feedback-box" style="margin-top: 10px;"></div>
+
+                <button id="btn-next-step" class="btn btn-success hidden" style="margin-top: 14px; width: 100%;" onclick="advanceExercise()">Nästa uppgift ➔</button>
+            </div>
+
+            <!-- Direct Mode (Always active for Fas 4) -->
+            <div id="mode-direct-container" class="hidden">
+                <div class="step-group">
+                    <label class="step-label">Kladdpapper</label>
+                    <textarea id="scratchpad" class="scratchpad" placeholder="Skriv din uträkning här..."></textarea>
+                </div>
+                <div class="step-group" style="margin-top: 10px;">
+                    <label class="step-label">Slutgiltigt förenklat uttryck</label>
+                    <div class="input-row">
+                        <input type="text" id="input-direct" placeholder="Ditt svar" onkeydown="handleEnterDirect(event)">
+                        <button id="btn-direct" class="btn" onclick="checkDirect()">Svara</button>
+                    </div>
+                </div>
+
+                <!-- Direct Mode Diagnostic Coaching Box -->
+                <div id="feedback-direct" class="feedback-box" style="margin-top: 10px;"></div>
+
+                <button id="btn-next-direct" class="btn btn-success hidden" style="margin-top: 14px; width: 100%;" onclick="advanceExercise()">Nästa uppgift ➔</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Phase Completion Modal -->
+<div id="completion-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+        <h2 id="modal-title">Snyggt jobbat! 🎉</h2>
+        <p id="modal-body">Du har klarat Fas 1.</p>
+        <div id="teacher-notice" class="teacher-notice hidden">
+            👨‍🏫 Visa den här skärmen för din lärare!
+        </div>
+        <button id="modal-next-btn" class="btn" onclick="nextPhase()">Starta nästa fas</button>
+    </div>
+</div>
+
+<script>
+    const phases = {
+        1: {
+            title: "Fas 1",
+            step1Label: "1. Samla variabeltermerna",
+            step2Label: "2. Samla konstanttermerna",
+            finalLabel: "3. Slutgiltigt förenklat uttryck",
+            problems: [
+                { expr: "3x + 2 + 4x + 5", s1: ["7x"], s2: ["7"], final: ["7x+7", "7+7x"] },
+                { expr: "4 + 3x + 5 + 2x", s1: ["5x"], s2: ["9"], final: ["5x+9", "9+5x"] },
+                { expr: "8m + 7 + m + 2", s1: ["9m"], s2: ["9"], final: ["9m+9", "9+9m"] }
+            ]
+        },
+        2: {
+            title: "Fas 2",
+            step1Label: "1. Samla variabeltermerna",
+            step2Label: "2. Samla konstanttermerna",
+            finalLabel: "3. Slutgiltigt förenklat uttryck",
+            problems: [
+                { expr: "6x - x + 4", s1: ["5x"], s2: ["4", "+4"], final: ["5x+4", "4+5x"] },
+                { expr: "5x + 9 - 2x - 4", s1: ["3x"], s2: ["5", "+5"], final: ["3x+5", "5+3x"] },
+                { expr: "4x + 7 - 4x", s1: ["0", "0x"], s2: ["7", "+7"], final: ["7"] },
+                { expr: "3x + 9 - 9 - 2x", s1: ["x", "1x"], s2: ["0"], final: ["x"] },
+                { expr: "10 - 4a + 2 - a", s1: ["-5a"], s2: ["12", "+12"], final: ["-5a+12", "12-5a"] }
+            ]
+        },
+        3: {
+            title: "Fas 3",
+            step1Label: "1. Samla a-termerna",
+            step2Label: "2. Samla b-termerna",
+            step3Label: "3. Samla konstanttermerna",
+            finalLabel: "4. Slutgiltigt förenklat uttryck",
+            problems: [
+                { expr: "4a + 3b + 2a + 5", s1: ["6a"], s2: ["3b", "+3b"], s3: ["5", "+5"], final: ["6a+3b+5", "6a+5+3b", "3b+6a+5", "3b+5+6a", "5+6a+3b", "5+3b+6a"] },
+                { expr: "7a + 4 + 2b - 3a", s1: ["4a"], s2: ["2b", "+2b"], s3: ["4", "+4"], final: ["4a+2b+4", "4a+4+2b", "2b+4a+4", "2b+4+4a", "4+4a+2b", "4+2b+4a"] },
+                { expr: "5b + 3a - 2b + 10", s1: ["3a"], s2: ["3b", "+3b"], s3: ["10", "+10"], final: ["3a+3b+10", "3a+10+3b", "3b+3a+10", "3b+10+3a", "10+3a+3b", "10+3b+3a"] }
+            ]
+        },
+        4: {
+            title: "Blandat",
+            problems: [
+                { expr: "3x + 7 - x - 2 + 4x", final: ["6x+5", "5+6x"], type: "phase2_sign" },
+                { expr: "4a + 3b - 2a + 5", final: ["2a+3b+5", "5+2a+3b", "3b+2a+5"], type: "phase3_multivar" },
+                { expr: "8 + 2y - 5 - 2y", final: ["3"], type: "phase2_sign" },
+                { expr: "6k - 4 - 2k + 9", final: ["4k+5", "5+4k"], type: "phase2_sign" },
+                { expr: "5 + 2m - 8 + 3m - m", final: ["4m-3", "-3+4m"], type: "phase1_2_mix" }
+            ]
+        }
+    };
+
+    let currentPhase = 1;
+    let unlockedPhase = 1;
+    let currentProblemIdx = 0;
+    let selectedMode = 'step'; // Mode persistence state
+
+    // DOM Elements
+    const exprDisplay = document.getElementById("expression-display");
+    const labelStep1 = document.getElementById("label-step1");
+    const labelStep2 = document.getElementById("label-step2");
+    const groupStep3 = document.getElementById("group-step3");
+    const labelStep3 = document.getElementById("label-step3");
+    const labelStepFinal = document.getElementById("label-step-final");
+
+    const progressFill = document.getElementById("progress-fill");
+    const progressText = document.getElementById("progress-text");
+    const scratchpad = document.getElementById("scratchpad");
+    const modeTabs = document.getElementById("mode-tabs");
+    const feedbackDirect = document.getElementById("feedback-direct");
+    const feedbackStep = document.getElementById("feedback-step");
+
+    function loadProblem() {
+        const phaseData = phases[currentPhase];
+        const prob = phaseData.problems[currentProblemIdx];
+
+        exprDisplay.innerText = prob.expr;
+
+        if (currentPhase < 4) {
+            labelStep1.innerText = phaseData.step1Label;
+            labelStep2.innerText = phaseData.step2Label;
+            labelStepFinal.innerText = phaseData.finalLabel;
+
+            if (currentPhase === 3) {
+                groupStep3.classList.remove("hidden");
+                labelStep3.innerText = phaseData.step3Label;
+            } else {
+                groupStep3.classList.add("hidden");
+            }
+
+            modeTabs.classList.remove("hidden");
+            setMode(selectedMode);
+        } else {
+            // Phase 4 forces Direct mode only
+            modeTabs.classList.add("hidden");
+            setMode('direct');
+        }
+
+        // Reset inputs & feedback
+        scratchpad.value = "";
+        clearFeedback(feedbackDirect);
+        clearFeedback(feedbackStep);
+
+        document.getElementById("input-step1").value = "";
+        document.getElementById("input-step2").value = "";
+        document.getElementById("input-step3").value = "";
+        document.getElementById("input-step-final").value = "";
+        document.getElementById("input-direct").value = "";
+
+        document.getElementById("input-step1").disabled = false;
+        document.getElementById("btn-step1").disabled = false;
+        document.getElementById("input-step2").disabled = true;
+        document.getElementById("btn-step2").disabled = true;
+        document.getElementById("input-step3").disabled = true;
+        document.getElementById("btn-step3").disabled = true;
+        document.getElementById("input-step-final").disabled = true;
+        document.getElementById("btn-step-final").disabled = true;
+
+        document.getElementById("input-direct").disabled = false;
+        document.getElementById("btn-direct").disabled = false;
+
+        document.getElementById("btn-next-step").classList.add("hidden");
+        document.getElementById("btn-next-direct").classList.add("hidden");
+
+        updateProgress();
+        if (currentPhase < 4 && selectedMode === 'step') {
+            document.getElementById("input-step1").focus();
+        } else {
+            document.getElementById("input-direct").focus();
+        }
+    }
+
+    function normalize(str) {
+        return str.replace(/\s+/g, '').toLowerCase();
+    }
+
+    function clearFeedback(element) {
+        element.style.display = "none";
+        element.className = "feedback-box";
+        element.innerHTML = "";
+    }
+
+    function showFeedback(element, message) {
+        element.className = "feedback-box error";
+        element.innerHTML = message;
+        element.style.display = "block";
+    }
+
+    function handleEnter(e, stepNum) {
+        if (e.key === "Enter") {
+            checkStep(stepNum);
+        }
+    }
+
+    function handleEnterDirect(e) {
+        if (e.key === "Enter") {
+            checkDirect();
+        }
+    }
+
+    function checkStep(stepNum) {
+        const prob = phases[currentPhase].problems[currentProblemIdx];
+        clearFeedback(feedbackStep);
+
+        if (stepNum === 1) {
+            const rawVal = document.getElementById("input-step1").value;
+            const val = normalize(rawVal);
+            if (prob.s1.map(normalize).includes(val)) {
+                document.getElementById("input-step1").disabled = true;
+                document.getElementById("btn-step1").disabled = true;
+                document.getElementById("input-step2").disabled = false;
+                document.getElementById("btn-step2").disabled = false;
+                document.getElementById("input-step2").focus();
+            } else {
+                provideStep1Coaching(rawVal, prob);
+            }
+        } else if (stepNum === 2) {
+            const rawVal = document.getElementById("input-step2").value;
+            const val = normalize(rawVal);
+            if (prob.s2.map(normalize).includes(val)) {
+                document.getElementById("input-step2").disabled = true;
+                document.getElementById("btn-step2").disabled = true;
+                
+                if (currentPhase === 3) {
+                    document.getElementById("input-step3").disabled = false;
+                    document.getElementById("btn-step3").disabled = false;
+                    document.getElementById("input-step3").focus();
+                } else {
+                    document.getElementById("input-step-final").disabled = false;
+                    document.getElementById("btn-step-final").disabled = false;
+                    document.getElementById("input-step-final").focus();
+                }
+            } else {
+                provideStep2Coaching(rawVal, prob);
+            }
+        } else if (stepNum === 3) {
+            const rawVal = document.getElementById("input-step3").value;
+            const val = normalize(rawVal);
+            if (prob.s3.map(normalize).includes(val)) {
+                document.getElementById("input-step3").disabled = true;
+                document.getElementById("btn-step3").disabled = true;
+                document.getElementById("input-step-final").disabled = false;
+                document.getElementById("btn-step-final").disabled = false;
+                document.getElementById("input-step-final").focus();
+            } else {
+                showFeedback(feedbackStep, "💡 <b>Coaching:</b> Kontrollera siffertermerna noggrant inklusive tecknen framför.");
+            }
+        } else if (stepNum === 'final') {
+            const rawVal = document.getElementById("input-step-final").value;
+            const val = normalize(rawVal);
+            if (prob.final.map(normalize).includes(val)) {
+                document.getElementById("input-step-final").disabled = true;
+                document.getElementById("btn-step-final").disabled = true;
+                document.getElementById("btn-next-step").classList.remove("hidden");
+            } else {
+                showFeedback(feedbackStep, "💡 <b>Coaching:</b> Sätt ihop delarna från stegen ovan till ett uttryck.");
+            }
+        }
+    }
+
+    function provideStep1Coaching(val, prob) {
+        let message = "";
+        if (currentPhase === 1) {
+            if (/^[0-9]+$/i.test(val)) {
+                message = "💡 <b>Coaching:</b> Kom ihåg att en <b>variabelterm</b> har en bokstav efter sig (t.ex. 3x). En <b>konstantterm</b> är enbart en siffra (t.ex. 5). De kan inte slås ihop.";
+            } else {
+                message = "💡 <b>Coaching:</b> Samla alla <b>variabeltermer</b> (t.ex. 3x + 4x). Kom ihåg att en enskild variabel som x betyder 1x.";
+            }
+        } else if (currentPhase === 2) {
+            if (prob.expr.includes("-") && !val.includes("-")) {
+                message = "💡 <b>Coaching:</b> Ringa in tecknet som står direkt framför termen! Om det står -2x ska du räkna t.ex. 5x - 2x.";
+            } else {
+                message = "💡 <b>Coaching:</b> Räkna ihop variabeltermerna med hänsyn till plus och minus. Om de tar ut varandra helt blir svaret 0.";
+            }
+        } else if (currentPhase === 3) {
+            message = "💡 <b>Coaching:</b> I detta steg samlar du enbart <b>a-termerna</b> för sig.";
+        }
+        showFeedback(feedbackStep, message);
+    }
+
+    function provideStep2Coaching(val, prob) {
+        let message = "";
+        if (currentPhase === 1) {
+            message = "💡 <b>Coaching:</b> Räkna ihop alla <b>konstanttermer</b> (de vanliga siffrorna utan variabler).";
+        } else if (currentPhase === 2) {
+            message = "💡 <b>Coaching:</b> Kom ihåg att tecknet framför en <b>konstantterm</b> tillhör termen. T.ex. 9 - 4 ger 5.";
+        } else if (currentPhase === 3) {
+            message = "💡 <b>Coaching:</b> I detta steg samlar du enbart <b>b-termerna</b> för sig.";
+        }
+        showFeedback(feedbackStep, message);
+    }
+
+    function checkDirect() {
+        const prob = phases[currentPhase].problems[currentProblemIdx];
+        const val = normalize(document.getElementById("input-direct").value);
+        clearFeedback(feedbackDirect);
+
+        if (prob.final.map(normalize).includes(val)) {
+            document.getElementById("input-direct").disabled = true;
+            document.getElementById("btn-direct").disabled = true;
+            document.getElementById("btn-next-direct").classList.remove("hidden");
+        } else {
+            if (currentPhase === 4) {
+                showPhase4Feedback(val, prob);
+            } else {
+                showPhaseDirectCoaching(val);
+            }
+        }
+    }
+
+    function showPhaseDirectCoaching(val) {
+        let message = "";
+        if (currentPhase === 1) {
+            message = "💡 <b>Coaching:</b> Tänk på skillnaden mellan en <b>variabelterm</b> (t.ex. 3x) och en <b>konstantterm</b> (t.ex. 2). De kan inte slås ihop till en enda term.";
+        } else if (currentPhase === 2) {
+            message = "💡 <b>Coaching:</b> Ringa in tecknet framför varje term! Om du har 5x och -2x räknar du 5x - 2x = 3x.";
+        } else if (currentPhase === 3) {
+            message = "💡 <b>Coaching:</b> a-termer och b-termer är olika variabler och måste hållas isär i svaret.";
+        }
+        showFeedback(feedbackDirect, message);
+    }
+
+    function showPhase4Feedback(userVal, prob) {
+        let message = "";
+
+        const combinedVarsAndConsts = /^[0-9]+[a-z]+$/i.test(userVal) && prob.final[0].includes("+");
+        const hasMultipleLetters = (userVal.match(/[a-z]/gi) || []).length > 1;
+
+        if (combinedVarsAndConsts) {
+            message = "⚠️ <b>Obs! Du har slagit ihop variabeltermer med konstanttermer.</b><br>Kom ihåg att variabeltermer (t.ex. 3x) och konstanttermer (t.ex. 2) inte kan slås ihop.<br>💡 <i>Rekommendation:</i> Byt tillbaka till <b>Fas 1</b> för att repetera!";
+        } else if (prob.type === "phase3_multivar" && !hasMultipleLetters) {
+            message = "⚠️ <b>Variabler av olika slag kan inte slås ihop!</b><br>a-termer och b-termer beskriver två olika saker och måste stå var för sig.<br>💡 <i>Rekommendation:</i> Repetera <b>Fas 3</b> där vi övade på flera variabler!";
+        } else if (prob.type === "phase2_sign" || userVal.includes("+")) {
+            message = "⚠️ <b>Se upp med tecknen!</b><br>Du verkar ha missat ett minustecken. Ringa in tecknet framför termen noggrant.<br>💡 <i>Rekommendation:</i> Repetera <b>Fas 2</b> för mer träning på teckenregler!";
+        } else {
+            message = "⚠️ <b>Inte helt rätt ännu.</b><br>Om det känns svårt, gå gärna tillbaka till <b>Fas 1, 2 eller 3</b> för att träna på de enskilda stegen!";
+        }
+
+        showFeedback(feedbackDirect, message);
+    }
+
+    function advanceExercise() {
+        currentProblemIdx++;
+        const target = phases[currentPhase].problems.length;
+
+        if (currentProblemIdx >= target) {
+            showPhaseCompletionModal();
+        } else {
+            loadProblem();
+        }
+    }
+
+    function updateProgress() {
+        const target = phases[currentPhase].problems.length;
+        progressText.innerText = `Framsteg: ${currentProblemIdx}/${target}`;
+        progressFill.style.width = `${(currentProblemIdx / target) * 100}%`;
+    }
+
+    function showPhaseCompletionModal() {
+        const modal = document.getElementById("completion-modal");
+        const title = document.getElementById("modal-title");
+        const body = document.getElementById("modal-body");
+        const btn = document.getElementById("modal-next-btn");
+        const teacherNotice = document.getElementById("teacher-notice");
+
+        if (currentPhase < 4) {
+            title.innerText = "Snyggt jobbat! 🎉";
+            body.innerText = `Du har klarat Fas ${currentPhase}. Redo för nästa utmaning?`;
+            teacherNotice.classList.add("hidden");
+            btn.innerText = `Starta Fas ${currentPhase + 1}`;
+            btn.classList.remove("hidden");
+        } else {
+            title.innerText = "Alla faser avklarade! 🏆";
+            body.innerText = "Fantastiskt! Du har bemästrat alla förenklingssteg.";
+            teacherNotice.classList.remove("hidden");
+            btn.classList.add("hidden");
+        }
+
+        modal.classList.remove("hidden");
+    }
+
+    function nextPhase() {
+        document.getElementById("completion-modal").classList.add("hidden");
+        if (currentPhase < 4) {
+            currentPhase++;
+            if (currentPhase > unlockedPhase) unlockedPhase = currentPhase;
+            currentProblemIdx = 0;
+            updateNav();
+            loadProblem();
+        }
+    }
+
+    function updateNav() {
+        for (let i = 1; i <= 4; i++) {
+            const btn = document.getElementById(`p${i}-btn`);
+            const name = i === 4 ? "Blandat" : `Fas ${i}`;
+            btn.className = "phase-btn";
+
+            if (i === currentPhase) {
+                btn.classList.add("active");
+                btn.innerText = name;
+            } else if (i <= unlockedPhase) {
+                btn.classList.add("unlocked");
+                btn.innerText = name + " ✓";
+                btn.onclick = () => { currentPhase = i; currentProblemIdx = 0; updateNav(); loadProblem(); };
+            } else {
+                btn.innerText = "🔒 " + name;
+                btn.onclick = null;
+            }
+        }
+    }
+
+    function setMode(mode) {
+        if (currentPhase < 4) {
+            selectedMode = mode; // Persist selected mode
+        }
+        document.getElementById("tab-step").classList.toggle("active", mode === 'step');
+        document.getElementById("tab-direct").classList.toggle("active", mode === 'direct');
+        document.getElementById("mode-step-container").classList.toggle("hidden", mode !== 'step');
+        document.getElementById("mode-direct-container").classList.toggle("hidden", mode !== 'direct');
+    }
+
+    // Teacher Demo Mode (Shift + L: Unlock all phases & advance)
+    document.addEventListener("keydown", function(e) {
+        if (e.shiftKey && (e.key === "L" || e.key === "l")) {
+            e.preventDefault();
+            unlockedPhase = 4; // Unlock all 4 phases immediately
+            updateNav();
+            advanceExercise();
+        }
+    });
+
+    // Initialize
+    updateNav();
+    loadProblem();
+</script>
+</body>
+</html><script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="0a3824ae-3fd9-487d-bd66-725e13c35a8c" data-app-host="app.netlify.com" data-account-tier="free"></script>
